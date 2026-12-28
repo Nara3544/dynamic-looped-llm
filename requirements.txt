@@ -1,0 +1,5 @@
+torch>=2.4
+numpy>=1.26
+tokenizers==0.21.4
+datasets==3.6.0
+pytest>=8

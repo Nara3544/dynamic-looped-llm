@@ -1,0 +1,38 @@
+# Python and local tools
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.DS_Store
+
+# Local credentials, private drafts and captures
+.env
+.env.*
+*.pem
+*.key
+trc_package/
+TRC_APPLICATION*
+capture.txt
+*.cell
+
+# Training data, checkpoints and generated outputs
+/data*/
+/runs/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.npz
+*.npy
+*.zip
+*.tar
+*.gz
+*.log
+*.log.*
+*.jsonl
+*.html

@@ -1,0 +1,587 @@
+{
+  "data": {
+    "seed": 42,
+    "source": "FineWeb-Edu sample-10BT",
+    "documents": 91189,
+    "rejected_windows_docs": 0,
+    "targets": 100000000,
+    "parent_sha": "47365f001e75f50987200727813954140671da0446b1ec20565bed914fa23dcf",
+    "old_train_sha": "e115b4ec767d719e84d100999eb6f7b319f2942a38a493abf6a0113945f439ea",
+    "files": {
+      "tokenizer.json": "b6ebe99452a273967b9feca5290cb63a4079c0d7b39b5e82b53b5467846ded7b",
+      "train.bin": "cefbbd0cc041c1429b1c1ef7b4d7098bd569cffd034cbfd73cd7745deeeff505",
+      "val_general.bin": "1ba1f2038685d60da83f8290f669d571b85f653d686d8a39b9784d0aa0b0db70",
+      "val_modern_phil.bin": "b4f483e1db1055c6d1a7b46d07796bc3a91625a4dda6007773b5299310a1c413",
+      "val_classic_phil.bin": "b240e432ead88ac7db3c0532b403b3539d1ede0160b8f6758f1d34a063ab49b6"
+    }
+  },
+  "peak_lr": 0.0001,
+  "seed": 42,
+  "gpu": [
+    "Tesla T4",
+    "Tesla T4"
+  ],
+  "torch": "2.11.0+cu130",
+  "A": {
+    "run": "B2_plus-300M-fixedK2",
+    "parent": {
+      "1": {
+        "general": {
+          "ce": 4.3017282317776875,
+          "ppl": 73.8272741512305,
+          "n": 131071,
+          "legacy_ce": 4.529693365097046,
+          "legacy_ppl": 92.73012243010065
+        },
+        "modern_phil": {
+          "ce": 4.288139902791494,
+          "ppl": 72.83086992762189,
+          "n": 30977,
+          "legacy_ce": 4.083129405975342,
+          "legacy_ppl": 59.33084995015324
+        },
+        "classic_phil": {
+          "ce": 4.436306139923717,
+          "ppl": 84.46237255002029,
+          "n": 20044,
+          "legacy_ce": 4.499351382255554,
+          "legacy_ppl": 89.95876352309057
+        }
+      },
+      "2": {
+        "general": {
+          "ce": 3.9936833621688503,
+          "ppl": 54.25436023405737,
+          "n": 131071,
+          "legacy_ce": 4.2058762311935425,
+          "legacy_ppl": 67.0793489406804
+        },
+        "modern_phil": {
+          "ce": 3.958839126425531,
+          "ppl": 52.39646495841017,
+          "n": 30977,
+          "legacy_ce": 3.752725064754486,
+          "legacy_ppl": 42.63711272576083
+        },
+        "classic_phil": {
+          "ce": 4.16224922902616,
+          "ppl": 64.21579631981413,
+          "n": 20044,
+          "legacy_ce": 4.214909076690674,
+          "legacy_ppl": 67.6880111731558
+        }
+      },
+      "3": {
+        "general": {
+          "ce": 4.0761114852079245,
+          "ppl": 58.91592839239579,
+          "n": 131071,
+          "legacy_ce": 4.289024591445923,
+          "legacy_ppl": 72.89533108176056
+        },
+        "modern_phil": {
+          "ce": 4.045268108851145,
+          "ppl": 57.12650010144682,
+          "n": 30977,
+          "legacy_ce": 3.8433943390846252,
+          "legacy_ppl": 46.68366600212823
+        },
+        "classic_phil": {
+          "ce": 4.250853016285619,
+          "ppl": 70.1652389180218,
+          "n": 20044,
+          "legacy_ce": 4.304075002670288,
+          "legacy_ppl": 74.00073330412607
+        }
+      },
+      "4": {
+        "general": {
+          "ce": 4.242286714623581,
+          "ppl": 69.56674939598963,
+          "n": 131071,
+          "legacy_ce": 4.457810759544373,
+          "legacy_ppl": 86.2983742488791
+        },
+        "modern_phil": {
+          "ce": 4.21965347974362,
+          "ppl": 68.00991339313364,
+          "n": 30977,
+          "legacy_ce": 4.028134107589722,
+          "legacy_ppl": 56.156032316665126
+        },
+        "classic_phil": {
+          "ce": 4.417737551255037,
+          "ppl": 82.90849678293944,
+          "n": 20044,
+          "legacy_ce": 4.4768476486206055,
+          "legacy_ppl": 87.95696393127699
+        }
+      }
+    },
+    "iso": {
+      "step": 2932,
+      "tokens": 96075776,
+      "flops": 23724918306766848,
+      "train_seconds": 1343.3768071099953,
+      "tps": 71518.11427107164,
+      "gpu_hours": 0.7463204483944418,
+      "peak_allocated_gib": 1.3394694328308105,
+      "skips": [],
+      "nonfinite": [],
+      "nan_steps": [],
+      "skip_rate": 0.0,
+      "k_counts": {
+        "2": 2932
+      },
+      "gate": -0.15995828807353973,
+      "val": {
+        "1": {
+          "general": {
+            "ce": 4.276022935842964,
+            "ppl": 71.95370570099044,
+            "n": 131071,
+            "legacy_ce": 4.517292499542236,
+            "legacy_ppl": 91.58728935413525
+          },
+          "modern_phil": {
+            "ce": 4.420989911944231,
+            "ppl": 83.17858409127001,
+            "n": 30977,
+            "legacy_ce": 4.249829292297363,
+            "legacy_ppl": 70.09344583422074
+          },
+          "classic_phil": {
+            "ce": 4.469605154297447,
+            "ppl": 87.32223739546713,
+            "n": 20044,
+            "legacy_ce": 4.536930322647095,
+            "legacy_ppl": 93.40364056125799
+          }
+        },
+        "2": {
+          "general": {
+            "ce": 3.921850080062501,
+            "ppl": 50.49377594453459,
+            "n": 131071,
+            "legacy_ce": 4.152973890304565,
+            "legacy_ppl": 63.62292684075721
+          },
+          "modern_phil": {
+            "ce": 4.067286535972937,
+            "ppl": 58.39828575966326,
+            "n": 30977,
+            "legacy_ce": 3.9161314368247986,
+            "legacy_ppl": 50.20584412853245
+          },
+          "classic_phil": {
+            "ce": 4.156881632621215,
+            "ppl": 63.87203525302426,
+            "n": 20044,
+            "legacy_ce": 4.214190125465393,
+            "legacy_ppl": 67.63936428405172
+          }
+        },
+        "3": {
+          "general": {
+            "ce": 4.014542412673654,
+            "ppl": 55.39794020648395,
+            "n": 131071,
+            "legacy_ce": 4.245331287384033,
+            "legacy_ppl": 69.77887317551898
+          },
+          "modern_phil": {
+            "ce": 4.167785399316545,
+            "ppl": 64.57229180290024,
+            "n": 30977,
+            "legacy_ce": 4.025753140449524,
+            "legacy_ppl": 56.02248569714134
+          },
+          "classic_phil": {
+            "ce": 4.261331430239916,
+            "ppl": 70.9043247980579,
+            "n": 20044,
+            "legacy_ce": 4.316981911659241,
+            "legacy_ppl": 74.96204446661137
+          }
+        },
+        "4": {
+          "general": {
+            "ce": 4.19895064874709,
+            "ppl": 66.6163903584846,
+            "n": 131071,
+            "legacy_ce": 4.430971384048462,
+            "legacy_ppl": 84.01298616094077
+          },
+          "modern_phil": {
+            "ce": 4.354863866078914,
+            "ppl": 77.85622574207103,
+            "n": 30977,
+            "legacy_ce": 4.219357252120972,
+            "legacy_ppl": 67.98976996184037
+          },
+          "classic_phil": {
+            "ce": 4.451876980319658,
+            "ppl": 85.78781501956216,
+            "n": 20044,
+            "legacy_ce": 4.511040568351746,
+            "legacy_ppl": 91.01647811870968
+          }
+        }
+      },
+      "wall_seconds": 1354.544250545
+    },
+    "final": {
+      "step": 3052,
+      "tokens": 100000000,
+      "flops": 24693961780101120,
+      "train_seconds": 1398.2507134849957,
+      "tps": 71517.9323962298,
+      "gpu_hours": 0.7768059519361087,
+      "peak_allocated_gib": 1.3394694328308105,
+      "skips": [],
+      "nonfinite": [],
+      "nan_steps": [],
+      "skip_rate": 0.0,
+      "k_counts": {
+        "2": 3052
+      },
+      "gate": -0.15996091067790985,
+      "val": {
+        "1": {
+          "general": {
+            "ce": 4.275820325151095,
+            "ppl": 71.93912858768518,
+            "n": 131071,
+            "legacy_ce": 4.517029285430908,
+            "legacy_ppl": 91.5631854595407
+          },
+          "modern_phil": {
+            "ce": 4.421069696620162,
+            "ppl": 83.18522073239373,
+            "n": 30977,
+            "legacy_ce": 4.249999403953552,
+            "legacy_ppl": 70.10537056061831
+          },
+          "classic_phil": {
+            "ce": 4.469647841167126,
+            "ppl": 87.32596498799397,
+            "n": 20044,
+            "legacy_ce": 4.53690230846405,
+            "legacy_ppl": 93.40102397122527
+          },
+          "sample": "What is truth? What is the truth about the truth about the truth about the truth about the truth about the truth about the truth about the truth about the truth about the truth about the truth about the truth about the truth about the truth about the truth about the"
+        },
+        "2": {
+          "general": {
+            "ce": 3.9218113249388398,
+            "ppl": 50.49181908992305,
+            "n": 131071,
+            "legacy_ce": 4.152957856655121,
+            "legacy_ppl": 63.62190674122959
+          },
+          "modern_phil": {
+            "ce": 4.067418962966235,
+            "ppl": 58.40601978114543,
+            "n": 30977,
+            "legacy_ce": 3.9163745045661926,
+            "legacy_ppl": 50.218049032918735
+          },
+          "classic_phil": {
+            "ce": 4.1568553545260425,
+            "ppl": 63.870356839655855,
+            "n": 20044,
+            "legacy_ce": 4.21423614025116,
+            "legacy_ppl": 67.6424767665182
+          },
+          "sample": "What is truth? What is the difference between the two? What is the difference between the two? What is the difference between the two? What is the difference between the two? What is the difference between the two? What is the difference between the two?"
+        },
+        "3": {
+          "general": {
+            "ce": 4.014633322816016,
+            "ppl": 55.402976670044005,
+            "n": 131071,
+            "legacy_ce": 4.245481729507446,
+            "legacy_ppl": 69.78937164705526
+          },
+          "modern_phil": {
+            "ce": 4.167953263913992,
+            "ppl": 64.58313211449679,
+            "n": 30977,
+            "legacy_ce": 4.026037395000458,
+            "legacy_ppl": 56.03841260719647
+          },
+          "classic_phil": {
+            "ce": 4.261196853110139,
+            "ppl": 70.89478333958326,
+            "n": 20044,
+            "legacy_ce": 4.317046046257019,
+            "legacy_ppl": 74.96685228135387
+          },
+          "sample": "What is truth? - What is the difference between the two? - What is the difference between the two? - What is the difference between the two? - What is the difference between the two? - What is the difference between the two? - What is"
+        },
+        "4": {
+          "general": {
+            "ce": 4.199113600932783,
+            "ppl": 66.62724652939089,
+            "n": 131071,
+            "legacy_ce": 4.4312790632247925,
+            "legacy_ppl": 84.03883918433836
+          },
+          "modern_phil": {
+            "ce": 4.35509427387996,
+            "ppl": 77.87416649060681,
+            "n": 30977,
+            "legacy_ce": 4.2196033000946045,
+            "legacy_ppl": 68.00650076517296
+          },
+          "classic_phil": {
+            "ce": 4.451627669185013,
+            "ppl": 85.76642982795492,
+            "n": 20044,
+            "legacy_ce": 4.5110368728637695,
+            "legacy_ppl": 91.01614176903065
+          },
+          "sample": "What is truth? - What is the difference between the two. - What is the difference between the two. - What is the difference between the two. - What is the difference between the two. - What is the difference between the two. - What is"
+        }
+      },
+      "wall_seconds": 1420.0846786730003
+    }
+  },
+  "B": {
+    "run": "B2_plus-300M-finishingK1to4",
+    "iso": {
+      "step": 2532,
+      "tokens": 82968576,
+      "flops": 23724918306766848,
+      "train_seconds": 1337.941238053003,
+      "tps": 62012.12253591751,
+      "gpu_hours": 0.7433006878072239,
+      "peak_allocated_gib": 1.7917985916137695,
+      "skips": [],
+      "nonfinite": [],
+      "nan_steps": [],
+      "skip_rate": 0.0,
+      "k_counts": {
+        "1": 659,
+        "4": 642,
+        "3": 631,
+        "2": 600
+      },
+      "gate": -0.11966080218553543,
+      "val": {
+        "1": {
+          "general": {
+            "ce": 4.032420228199577,
+            "ppl": 56.39724039834441,
+            "n": 131071,
+            "legacy_ce": 4.2672014236450195,
+            "legacy_ppl": 71.32175667959768
+          },
+          "modern_phil": {
+            "ce": 4.185386184064091,
+            "ppl": 65.71887559923975,
+            "n": 30977,
+            "legacy_ce": 4.03156852722168,
+            "legacy_ppl": 56.34922726286604
+          },
+          "classic_phil": {
+            "ce": 4.248186971298641,
+            "ppl": 69.97842437318795,
+            "n": 20044,
+            "legacy_ce": 4.310800194740295,
+            "legacy_ppl": 74.50007966697382
+          }
+        },
+        "2": {
+          "general": {
+            "ce": 3.9436956364886697,
+            "ppl": 51.608977323302376,
+            "n": 131071,
+            "legacy_ce": 4.17165744304657,
+            "legacy_ppl": 64.8228032231087
+          },
+          "modern_phil": {
+            "ce": 4.091327406951617,
+            "ppl": 59.81924350609735,
+            "n": 30977,
+            "legacy_ce": 3.938886880874634,
+            "legacy_ppl": 51.36139811490609
+          },
+          "classic_phil": {
+            "ce": 4.174339679443201,
+            "ppl": 64.99690669419815,
+            "n": 20044,
+            "legacy_ce": 4.234651446342468,
+            "legacy_ppl": 69.03761122745262
+          }
+        },
+        "3": {
+          "general": {
+            "ce": 3.941207627698382,
+            "ppl": 51.48073333630225,
+            "n": 131071,
+            "legacy_ce": 4.16866135597229,
+            "legacy_ppl": 64.6288791120785
+          },
+          "modern_phil": {
+            "ce": 4.087292051563139,
+            "ppl": 59.578337996064924,
+            "n": 30977,
+            "legacy_ce": 3.9347727298736572,
+            "legacy_ppl": 51.15052364957893
+          },
+          "classic_phil": {
+            "ce": 4.173520306298129,
+            "ppl": 64.94367178694523,
+            "n": 20044,
+            "legacy_ce": 4.2323853969573975,
+            "legacy_ppl": 68.8813457105415
+          }
+        },
+        "4": {
+          "general": {
+            "ce": 3.960772583392626,
+            "ppl": 52.497869267479494,
+            "n": 131071,
+            "legacy_ce": 4.189055502414703,
+            "legacy_ppl": 65.96046203316742
+          },
+          "modern_phil": {
+            "ce": 4.1065065840198285,
+            "ppl": 60.73417679534727,
+            "n": 30977,
+            "legacy_ce": 3.9544113278388977,
+            "legacy_ppl": 52.16497683451795
+          },
+          "classic_phil": {
+            "ce": 4.19252642184478,
+            "ppl": 66.18980326467866,
+            "n": 20044,
+            "legacy_ce": 4.250430226325989,
+            "legacy_ppl": 70.13558002967409
+          }
+        }
+      },
+      "wall_seconds": 1348.882728989
+    },
+    "final": {
+      "step": 3052,
+      "tokens": 100000000,
+      "flops": 28581374529110016,
+      "train_seconds": 1611.618702331009,
+      "tps": 62049.41643787222,
+      "gpu_hours": 0.8953437235172272,
+      "peak_allocated_gib": 1.7917985916137695,
+      "skips": [],
+      "nonfinite": [],
+      "nan_steps": [],
+      "skip_rate": 0.0,
+      "k_counts": {
+        "1": 795,
+        "4": 770,
+        "3": 764,
+        "2": 723
+      },
+      "gate": -0.1194833368062973,
+      "val": {
+        "1": {
+          "general": {
+            "ce": 4.029552410647364,
+            "ppl": 56.2357350969927,
+            "n": 131071,
+            "legacy_ce": 4.265267848968506,
+            "legacy_ppl": 71.1839839768265
+          },
+          "modern_phil": {
+            "ce": 4.183879559222556,
+            "ppl": 65.61993645950237,
+            "n": 30977,
+            "legacy_ce": 4.031595766544342,
+            "legacy_ppl": 56.350762198554435
+          },
+          "classic_phil": {
+            "ce": 4.246353965870422,
+            "ppl": 69.85027103022227,
+            "n": 20044,
+            "legacy_ce": 4.308594822883606,
+            "legacy_ppl": 74.33596032656085
+          },
+          "sample": "What is truth? What is truth? What is truth? What is truth? What is truth? What is truth? What is truth? What is truth? What is truth? What is truth? What is truth? What is truth? What is truth?"
+        },
+        "2": {
+          "general": {
+            "ce": 3.940829523604469,
+            "ppl": 51.46127193971886,
+            "n": 131071,
+            "legacy_ce": 4.169757962226868,
+            "legacy_ppl": 64.69979041892428
+          },
+          "modern_phil": {
+            "ce": 4.089475178920988,
+            "ppl": 59.708547175575106,
+            "n": 30977,
+            "legacy_ce": 3.938962996006012,
+            "legacy_ppl": 51.365307643256614
+          },
+          "classic_phil": {
+            "ce": 4.172229052113336,
+            "ppl": 64.85986711718398,
+            "n": 20044,
+            "legacy_ce": 4.232700943946838,
+            "legacy_ppl": 68.90308444142426
+          },
+          "sample": "What is truth? What is the difference between the two? What is the difference between the two? What is the difference between the two? What is the difference between the two? What is the difference between the two? What is the difference between the two?"
+        },
+        "3": {
+          "general": {
+            "ce": 3.93819938711284,
+            "ppl": 51.32609960924662,
+            "n": 131071,
+            "legacy_ce": 4.166681945323944,
+            "legacy_ppl": 64.50107854720046
+          },
+          "modern_phil": {
+            "ce": 4.085056750659011,
+            "ppl": 59.44531121610643,
+            "n": 30977,
+            "legacy_ce": 3.9344146847724915,
+            "legacy_ppl": 51.13221273342666
+          },
+          "classic_phil": {
+            "ce": 4.17130463119991,
+            "ppl": 64.79993700417157,
+            "n": 20044,
+            "legacy_ce": 4.23055112361908,
+            "legacy_ppl": 68.75511430144402
+          },
+          "sample": "What is truth? What is the difference between the two? What is the difference between the two? What is the difference between the two? What is the difference between the two? What is the difference between the two? What is the difference between the two?"
+        },
+        "4": {
+          "general": {
+            "ce": 3.9575099261341404,
+            "ppl": 52.32686582775914,
+            "n": 131071,
+            "legacy_ce": 4.186726868152618,
+            "legacy_ppl": 65.80704293914016
+          },
+          "modern_phil": {
+            "ce": 4.1038867055044035,
+            "ppl": 60.57526888101664,
+            "n": 30977,
+            "legacy_ce": 3.9535619020462036,
+            "legacy_ppl": 52.120685371538066
+          },
+          "classic_phil": {
+            "ce": 4.190308347430635,
+            "ppl": 66.04315205735057,
+            "n": 20044,
+            "legacy_ce": 4.248603105545044,
+            "legacy_ppl": 70.00755085192127
+          },
+          "sample": "What is truth? What is the difference between the two? What is the difference between the two? What is the difference between the two? What is the difference between the two? What is the difference between the two? What is the difference between the two?"
+        }
+      },
+      "wall_seconds": 1633.039826748
+    }
+  }
+}
