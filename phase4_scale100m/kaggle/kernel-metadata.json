@@ -1,0 +1,15 @@
+{
+  "id": "OWNER/phase4-STAGE",
+  "title": "Phase4 STAGE",
+  "code_file": "relay.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "enable_internet": false,
+  "dataset_sources": ["OWNER/phase4-shards"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

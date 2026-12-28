@@ -1,0 +1,11 @@
+{
+  "s0": ["1", "fixed", null],
+  "s1": ["1", "fixed", null],
+  "s2": ["2", "fixed", "s1"],
+  "s3": ["3", "fixed", "s2"],
+  "s4": ["4", "fixed", "s3"],
+  "s5-fixed": ["5", "fixed", "s4"],
+  "s5-dynamic": ["5", "dynamic", "s4"],
+  "s5b-fixed": ["5b", "fixed", "s5-fixed"],
+  "s5b-dynamic": ["5b", "dynamic", "s5-dynamic"]
+}
