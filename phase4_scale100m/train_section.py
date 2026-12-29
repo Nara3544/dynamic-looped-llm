@@ -85,6 +85,65 @@ def stages(size, count=5):
     return splits
 
 
+BRANCH_D = (0.4, 0.3, 0.2, 0.1)
+
+
+def depth_plan(n, probs, seed, short_tail):
+    """Deterministic per-section permutation, indexed by successful updates."""
+    if probs == BRANCH_D:
+        # Enforce mean K=2 exactly, including a possible short final update.
+        three, four = round(n * 0.2), round(n * 0.1)
+        one = three + 2 * four
+        counts = [one, n - one - three - four, three, four]
+    else:
+        exact = [n * p for p in probs]
+        counts = [int(v) for v in exact]
+        order = sorted(range(4), key=lambda i: exact[i] - counts[i], reverse=True)
+        for i in order[: n - sum(counts)]:
+            counts[i] += 1
+    tail = short_tail and probs == BRANCH_D
+    if tail:
+        counts[1] -= 1
+    plan = [k for k, count in enumerate(counts, 1) for _ in range(count)]
+    random.Random(seed).shuffle(plan)
+    if tail:
+        plan.append(2)
+    return plan
+
+
+def flops_per_token(model, seq, k):
+    """Useful matmul FLOPs including causal attention, forward and backward."""
+    d = model.config.d_model
+    cost = model.embed.weight.numel()
+    for j, block in enumerate(model.blocks):
+        repeats = 1 if j in (0, 5) else k
+        cost += repeats * (
+            seq * d + sum(p.numel() for p in block.parameters() if p.ndim == 2)
+        )
+    if k > 1:
+        cost += (k - 1) * model.inject.weight.numel()
+    return 6 * cost
+
+
+def legacy_depth_tokens(
+    metrics, splits, batch_tokens, seed, branch, branch_after, variant
+):
+    # Legacy histograms count updates. Only completed short tails need correction.
+    counts = [n * batch_tokens for n in metrics["k_hist"]]
+    step = 0
+    for i, left, right in splits.values():
+        step += math.ceil((right - left) / batch_tokens)
+        if step > sum(metrics["k_hist"]):
+            break
+        k = 1 if variant == "dense" else 2
+        if branch == "dynamic" and i >= branch_after:
+            k = random.Random(seed + step - 1).randint(1, 4)
+        counts[k - 1] -= (left - right) % batch_tokens
+    if sum(counts) != metrics["tokens"] or min(counts) < 0:
+        raise ValueError("Inconsistent legacy depth histogram")
+    return counts
+
+
 def parse(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("--data", type=Path, required=True)
@@ -100,6 +159,12 @@ def parse(argv=None):
     p.add_argument("--decay-start-tokens", type=int, default=1_600_000_000)
     p.add_argument("--decay-end-tokens", type=int, default=2_000_000_000)
     p.add_argument("--branch", choices=["fixed", "dynamic"], default="fixed")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument(
+        "--k-schedule", choices=["uniform", "branch_d"], default="uniform"
+    )
+    group.add_argument("--k-probs", help="K=1,2,3,4 probabilities, summing to one")
+    p.add_argument("--allow-memory-config-change", action="store_true")
     p.add_argument("--benchmark", type=int, default=0, metavar="UPDATES")
     p.add_argument(
         "--max-updates",
@@ -127,6 +192,21 @@ def parse(argv=None):
         or min(a.benchmark, a.minutes, a.max_updates) < 0
     ):
         p.error("Invalid training limits")
+    if a.k_probs is not None:
+        try:
+            a.k_probs = tuple(map(float, a.k_probs.split(",")))
+        except ValueError:
+            p.error("Invalid K probabilities")
+        if (
+            len(a.k_probs) != 4
+            or not all(0 <= x <= 1 for x in a.k_probs)
+            or not math.isclose(sum(a.k_probs), 1)
+        ):
+            p.error("Need four nonnegative K probabilities summing to one")
+    elif a.k_schedule == "branch_d":
+        a.k_probs = BRANCH_D
+    if a.k_probs and a.branch != "dynamic":
+        p.error("K probabilities require --branch dynamic")
     if a.variant == "dense" and a.branch == "dynamic":
         p.error("Dense requires --branch fixed")
     if a.lr_schedule == "wsd" and not (
@@ -175,6 +255,14 @@ def run(a):
     i, lo, hi = splits[a.section]
     if a.branch == "dynamic" and i < branch_after:
         raise ValueError("Dynamic branch before the branch point")
+    plan = None
+    if a.k_probs:
+        plan = depth_plan(
+            math.ceil((hi - lo) / a.batch_tokens),
+            a.k_probs,
+            a.seed + i,
+            bool((hi - lo) % a.batch_tokens),
+        )
     cfg = Config(32, 4, 2, 64, meta["vocab_size"]) if a.tiny else Config()
     if meta["vocab_size"] != cfg.vocab_size or meta["eos"] != 0:
         raise ValueError("Incompatible shard format")
@@ -251,6 +339,11 @@ def run(a):
     step = 0
     metrics = {"loss_sum": 0.0, "tokens": 0, "overflows": 0, "k_hist": [0] * 4}
 
+    costs = [
+        flops_per_token(raw_model, a.seq, k if a.variant == "looped" else 1)
+        for k in range(1, 5)
+    ]
+
     def multiplier(n):
         if a.lr_schedule == "wsd":
             return wsd_schedule(
@@ -274,6 +367,8 @@ def run(a):
                 decay_start_tokens=a.decay_start_tokens,
                 decay_end_tokens=a.decay_end_tokens,
             )
+        if a.allow_memory_config_change:
+            prev_sig.update(micro=a.micro, checkpoint=a.checkpoint)
         if prev_sig != signature:
             raise ValueError("Incompatible data, model or execution settings")
         previous = saved["section"]
@@ -288,6 +383,8 @@ def run(a):
         if si >= branch_after and saved["branch"] != a.branch:
             raise ValueError("Branch mismatch")
         step, metrics = saved["step"], saved["metrics"]
+        if si >= branch_after and metrics.get("k_probs") != a.k_probs:
+            raise ValueError("Branch depth schedule mismatch")
         raw_model.load_state_dict(saved["model"])
         opt.load_state_dict(saved["optimizer"])
         sched.load_state_dict(saved["scheduler"])
@@ -296,6 +393,14 @@ def run(a):
         del saved
     elif a.section != "1":
         raise ValueError("Need predecessor checkpoint")
+    # An older binary can resume a default run and leave additive counters stale.
+    if "k_tokens" not in metrics or sum(metrics["k_tokens"]) != metrics["tokens"]:
+        metrics["k_tokens"] = legacy_depth_tokens(
+            metrics, splits, a.batch_tokens, a.seed, a.branch, branch_after, a.variant
+        )
+    metrics["train_flops"] = sum(t * c for t, c in zip(metrics["k_tokens"], costs))
+    if a.k_probs:
+        metrics["k_probs"] = a.k_probs
     if cursor == hi:
         raise ValueError("Already completed this section")
     if not a.benchmark:
@@ -331,7 +436,7 @@ def run(a):
         if world > 1:
             dist.barrier()
 
-    def report(row):
+    def report(row, echo=True):
         row.update(
             variant=a.variant, compile=a.compile, lr_schedule=a.lr_schedule, amp=a.amp
         )
@@ -342,7 +447,8 @@ def run(a):
                 rank0_peak_reserved_mib=torch.cuda.max_memory_reserved(device) / 2**20,
             )
         if rank == 0:
-            print(json.dumps(row), flush=True)
+            if echo:
+                print(json.dumps(row), flush=True)
             if not a.benchmark:
                 with (a.out / "metrics.jsonl").open("a") as f:
                     f.write(json.dumps(row) + "\n")
@@ -357,7 +463,9 @@ def run(a):
     while cursor < hi:
         b = min(hi - cursor, a.batch_tokens)
         k = 1 if a.variant == "dense" else 2
-        if a.branch == "dynamic":
+        if plan is not None:
+            k = plan[(cursor - lo) // a.batch_tokens]
+        elif a.branch == "dynamic":
             k = random.Random(a.seed + step).randint(1, 4)
         opt.zero_grad(set_to_none=True)
         loss_sum = torch.zeros((), device=device)
@@ -405,6 +513,10 @@ def run(a):
         metrics["tokens"] += b
         sched.step()
         metrics["k_hist"][k - 1] += 1
+        metrics["k_tokens"][k - 1] += b
+        metrics["step_flops"] = b * costs[k - 1]
+        metrics["train_flops"] += metrics["step_flops"]
+        metrics["step_k"] = k
         if updates <= warmup:
             tick = time.monotonic()
             continue
@@ -447,7 +559,8 @@ def run(a):
             if world > 1:
                 dist.all_reduce(deadline, op=dist.ReduceOp.MAX)
             stop = stop or bool(deadline.item())
-        if stop or updates % 25 == 1 or step % a.save_every == 0:
+        echo = stop or updates % 25 == 1 or step % a.save_every == 0
+        if echo or plan is not None:
             report(
                 {
                     "section": a.section,
@@ -456,11 +569,16 @@ def run(a):
                     "cursor": cursor,
                     "tokens": metrics["tokens"],
                     "k": k,
+                    "k_hist": metrics["k_hist"],
+                    "k_tokens": metrics["k_tokens"],
+                    "step_flops": metrics["step_flops"],
+                    "train_flops": metrics["train_flops"],
                     "ce": value / b,
                     "lr_next": sched.get_last_lr()[0],
                     "tokens_per_sec": rate,
                     "complete": cursor == hi,
-                }
+                },
+                echo=echo,
             )
         if stop or step % a.save_every == 0:
             save()

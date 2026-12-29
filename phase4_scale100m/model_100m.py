@@ -18,6 +18,12 @@ class Config:
     max_k: int = 4
 
 
+def rotate(z, rope):
+    cos, sin = rope
+    a, r = z.float().chunk(2, -1)
+    return torch.cat((a * cos - r * sin, a * sin + r * cos), -1).to(z.dtype)
+
+
 class Block(nn.Module):
     def __init__(self, c):
         super().__init__()
@@ -33,23 +39,20 @@ class Block(nn.Module):
         self.down = nn.Linear(c.d_ff, d, bias=False)
 
     def forward(self, x, rope):
-        b, t, d = x.shape
+        b, t, _d = x.shape
         q, k, v = (
             self.qkv(self.pre(x))
             .view(b, t, -1, self.s)
             .transpose(1, 2)
             .split([self.h, self.k, self.k], dim=1)
         )
-        cos, sin = rope
-
-        def rotate(z):
-            a, r = z.float().chunk(2, -1)
-            return torch.cat((a * cos - r * sin, a * sin + r * cos), -1).to(v.dtype)
-
-        q, k = rotate(q), rotate(k)
+        q, k = rotate(q, rope), rotate(k, rope)
         k, v = (z.repeat_interleave(self.h // self.k, dim=1) for z in (k, v))
         att = F.scaled_dot_product_attention(q, k, v, is_causal=True)
-        x = x + self.out(att.transpose(1, 2).reshape(b, t, d))
+        return self.finish(x, att)
+
+    def finish(self, x, att):
+        x = x + self.out(att.transpose(1, 2).reshape_as(x))
         a, b = self.up(self.mid(x)).chunk(2, -1)
         return x + self.down(F.silu(a) * b)
 
@@ -160,16 +163,36 @@ class LoopedLM(DecoderLM):
             entropy = -(lp.exp() * lp).sum(-1)
         return F.mse_loss(self.gate(h).squeeze(-1).float(), entropy)
 
+    def first_pass(self, ids):
+        rope = self.rope(ids)
+        base = self.blocks[0](self.embed(ids), rope)
+        h = base + self.depth[0]
+        for block in self.blocks[1:5]:
+            h = block(h, rope)
+        return base, h, rope
+
+    def gate_scores(self, h):
+        with torch.autocast(h.device.type, enabled=False):
+            return self.gate(h.to(self.gate[0].weight.dtype)).squeeze(-1).float()
+
+    def routed_head(self, base, h, rope, active):
+        """Full-sequence reference. Halted states supply KV at every block."""
+        keep = active.unsqueeze(-1)
+        deep = self.inject(torch.cat((h, base), -1)) + self.depth[1]
+        for block in self.blocks[1:5]:
+            deep = block(torch.where(keep, deep, h), rope)
+        return self.head(torch.where(keep, deep, h), rope)
+
     @torch.no_grad()
     def gated(self, ids, threshold):
-        """Per-position early exit. Deeper attention always sees a full causal prefix."""
-        states = self.states(ids, 2)
-        h, rope = next(states)
-        early = self.gate(h).squeeze(-1) <= threshold
-        if not early.all():
-            deep, _ = next(states)
-            h = torch.where(early.unsqueeze(-1), h, deep)
-        return self.head(h, rope), 2 - early.long()
+        base, h, rope = self.first_pass(ids)
+        active = self.gate_scores(h) > threshold
+        logits = (
+            self.routed_head(base, h, rope, active)
+            if active.any()
+            else self.head(h, rope)
+        )
+        return logits, 1 + active.long()
 
 
 MODELS = {"looped": LoopedLM, "dense": DenseLM}

@@ -8,7 +8,7 @@
 - FFN幅3,072だと91,311,235個。幅をGPU向けに256の倍数で選び、3,584で **100,748,419個**。内訳は共有埋め込み16,777,216、6ブロック81,801,216、入力注入2,097,152、深さ4,096、最終Norm 1,024、ReZero 2、ゲート67,713。ゲートは事前学習中凍結。
 - Dense対照は6層を各1回だけ実行し、先頭・末尾のFFN幅3,680、中間4層3,712。全 **100,742,144個** が学習対象。Loopedとの総数差は6,275個（約0.0062%）。
 - 2周目から先頭層の出力を W[h,base] で再注入し、Wを [I,0] に初期化。各周の深さ埋め込みを加える。最初の2周は通常更新。3、4周目は h + αₖ(Fₖ(h) − h) を使い、α₃=α₄=0 で開始する。注入・深さも残差内に含めるので初期K=2,3,4の出力は同じ。
-- 蒸留する場合は学習済み本体を eval にし、`model.gate.requires_grad_(True)` とゲート専用Optimizerで `model.distill_loss(ids)` を最小化する。教師は第1周の語彙分布エントロピー、学生はLayerNormと幅64のMLP。閾値は検証セットで選び `model.gated(ids, threshold)` がlogitsと各位置のK=1/2を返す。動的Kの事前学習とゲート蒸留は別工程。混在時は完全な因果文脈を保つため2周目のバッチ全体を計算する。速度改善は要測定。
+- 蒸留する場合は学習済み本体を eval にし、`model.gate.requires_grad_(True)` とゲート専用Optimizerで `model.distill_loss(ids)` を最小化する。教師は第1周の語彙分布エントロピー、学生はLayerNormと幅64のMLP。閾値は検証セットで選び `model.gated(ids, threshold)` がlogitsと各位置のK=1/2を返す。動的Kの事前学習とゲート蒸留は別工程。混在時は停止した位置を第1周の出力に固定する。参照評価では共有層ごとに状態を保持し、キャッシュ推論ではその状態から各共有層の KV だけを一度再投影する。
 
 ## ローカルで検査
 
@@ -17,7 +17,7 @@ Python 3.11以上。以下はすべてこのディレクトリで実行。既存
 ```bash
 export TMPDIR="$PWD/.tmp" HF_HOME="$PWD/.cache/huggingface"
 mkdir -p "$TMPDIR"
-python -m pytest -q test_phase4.py
+python -m pytest -q test_phase4.py test_gate_100m.py
 python -m phil_eval.eval_philosophy --blind --out blind.jsonl
 ```
 
@@ -61,6 +61,37 @@ done
 - `--lr-schedule wsd` は既定で40Mまで線形ウォームアップ、1.6Bまで一定、2Bまでcosine減衰、以降はピークの10%。成功した更新の有効ラベル数で進む。従来の `--lr-schedule cosine` が既定。Denseはfixed専用で全区間K=1。検証と哲学評価はチェックポイントからモデル種別を読む。
 - 3Bまたは5Bへの延長を視野に入れる場合は、学習前に `--num-shards 15` または `25` で必要な最大量を生成する。学習中のmanifest差し替えは不可。例として5Bを用意して1.6B時点で3B完走を選ぶなら、section 9以降に `--decay-start-tokens 2600000000 --decay-end-tokens 3000000000` を加え、section 15で止める。5Bなら4.6B→5B、section 25まで。旧・新両方の減衰開始時点を越える前に予定を変更する。減衰済みの重みから変更する場合は減衰前の保存点に戻す。
 - 既存の本番シャードを使って試走をそのまま継続する場合は、section 1に `--max-updates 305` を付けると既定バッチで9,994,240トークン。続きは同じsectionに `--resume run1/latest.pt` を付け、更新数制限を外す。
+
+## 800M での出口診断と実生成ベンチ
+
+以下は 10 枚構成の例。完了した section 4 の保存点を読み、学習チェックポイントは更新しない。5 枚構成ならデータ名を `data` に変更する。
+
+```bash
+python distill_gate_100m.py --data data2b --checkpoint run4/latest.pt --device cuda --teacher entropy --out run4-entropy
+python distill_gate_100m.py --data data2b --checkpoint run4/latest.pt --device cuda --teacher delta_ce --out run4-delta
+python infer_100m.py --data data2b --checkpoint run4/latest.pt --gate run4-entropy/gate.pt --device cuda --ctx 128 512 --steps 128 --budget 1.30 1.40 1.50 1.60 1.80 1.98
+```
+
+- 凍結した本体から第1周の特徴を取り、エントロピーまたは CE(K=1) − CE(K=2) を標準化してゲートだけを学習する。本体の SHA-256 を前後で照合する。section 1 の先頭256窓を蒸留用、末尾64窓を校正用にし、各区分の `val_*.bin` 全体を最終評価に使う。範囲の重複と分割間の同一入力窓・ラベル窓を拒否する。小規模データは `--train-windows` と `--cal-windows` で調整する。
+- `REPORT.md` と `results.json` に一般・現代哲学・古典哲学の固定 K=1 出口診断と6予算の判定を出す。K=2 比 ΔCE ≤ +0.020 を各区分で判定する。校正分位点を3区分で共用し、窓ごとに継続数を最も近い整数に丸め、残り枠が尽きた時と全枠が必要な時だけ判断を補正する。位置別の校正 ΔCE 上位を使う固定対照、同数を無作為に割り当てる対照と比較する。
+- `gate.pt` は元のチェックポイントの SHA-256 と対応する。ベンチは B=1。CUDA では閾値校正・評価・生成で本体 BF16、ゲートと RoPE 角度は FP32。CPU は全て FP32。プロンプトと生成区間に別々に予算を割り当て、ウォームアップとプロンプト処理を除き、実ゲート・KV更新・語彙射影・greedy 選択込みの生成速度、実測平均K、固定2比、PyTorch のピーク確保・予約 MiB を JSON 行で出す。Windows の共有 GPU メモリは計測直後のプロセス別スナップショットで、取得不能時は `null`。速度と品質は別々に確認する。
+- Python では `KVDecoder(model, capacity, k=1)`、`k=2`、または `threshold=cut` を指定して `push(ids)` に形状 [1,T] の新規入力を渡す。`generate(model, prompt, steps, threshold=cut)` は次のIDと予測元の深度を順に返す。`target_k` 省略時は閾値だけで停止する。
+
+## 1.6B から分岐 D を学習する
+
+10 枚構成、WSD、section 8 完了後の例。上の本番例と同じ micro 1、activation checkpoint 有効で開始する。出力先を分け、固定経路との比較用に section 8 を残す。
+
+```bash
+python train_section.py --data data2b --lr-schedule wsd --amp bf16 --micro 1 --checkpoint --section 9 --branch dynamic --k-schedule branch_d --resume run8/latest.pt --out run9-branch-d
+# 別設定（例 micro 2、--no-checkpoint）で section 9 を中断し、メモリを節約して再開する場合のみ
+python train_section.py --data data2b --lr-schedule wsd --amp bf16 --micro 1 --checkpoint --allow-memory-config-change --section 9 --branch dynamic --k-schedule branch_d --resume run9-branch-d/latest.pt --out run9-branch-d
+# section 9 完了後。直前と同じメモリ設定で続ける
+python train_section.py --data data2b --lr-schedule wsd --amp bf16 --micro 1 --checkpoint --section 10 --branch dynamic --k-schedule branch_d --resume run9-branch-d/latest.pt --out run10-branch-d
+```
+
+- 既定の dynamic は従来どおり更新ごとの一様抽選。`branch_d` は `--k-probs 0.4,0.3,0.2,0.1` と同じで、区間単位で件数を丸め、平均 K=2、端数更新 K=2 を保って並べ替える。任意比率は合計1の4値で指定する。分岐後の比率変更は拒否する。
+- `--allow-memory-config-change` で緩和するのは micro と activation checkpoint の照合だけ。global batch、seq、world、精度等は維持し、累計有効ラベル数、WSD、Optimizer、次のデータ位置を引き継ぐ。勾配の加算順が変わると丸め差が生じ得る。
+- 分布指定時は各成功更新を `metrics.jsonl` に記録する。K別の累計更新数 `k_hist`、有効ラベル数 `k_tokens`、今回と累計の推定学習 FLOPs（`step_flops`、`train_flops`）を保存点にも残す。推定は各深度で使う線形層・語彙射影・因果注意の順伝播と逆伝播が対象。再計算、パディング、失敗更新を除く。
 
 ## 原文の準備と既定の1B生成
 
