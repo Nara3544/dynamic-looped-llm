@@ -147,6 +147,8 @@ torchrun --standalone --nproc_per_node=2 train_section.py --data data --section 
 
 ## Kaggle APIでの実行例
 
+100M Dense / Looped の 2B 学習には [T4×2 用の Private Dataset 作成と区間リレー手順](kaggle/README_DENSE.md) を使う。以下は従来の 1B 用。
+
 ローカル準備だけなら下記のpushは不要。非公開データセットとして利用条件を満たす data 一式を同一ディレクトリ構造で登録しておく。Kaggleの[メタデータ仕様](https://github.com/Kaggle/kaggle-api/blob/main/docs/kernels_metadata.md)と[コマンド仕様](https://github.com/Kaggle/kaggle-api/blob/main/docs/kernels.md)に合わせ、`kaggle/pack.py` がステージごとの kernel-metadata.json とソース埋め込み済み relay.py を生成する。インターネットは無効、GPUはNvidiaTeslaT4。評価問題や解答は含めない。
 
 ```bash
